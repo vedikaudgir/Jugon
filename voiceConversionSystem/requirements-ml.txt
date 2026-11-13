@@ -1,0 +1,2 @@
+-r requirements.txt
+coqui-tts[cpu,codec]>=0.28,<0.29

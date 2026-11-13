@@ -1,0 +1,21 @@
+SUPPORTED_XTTS_LANGUAGES = frozenset(
+    {
+        "ar",
+        "cs",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "hi",
+        "hu",
+        "it",
+        "ja",
+        "ko",
+        "nl",
+        "pl",
+        "pt",
+        "ru",
+        "tr",
+        "zh-cn",
+    }
+)

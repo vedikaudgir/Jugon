@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MoodPlaylistManager")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+316dff645e7a2e769bcb4c530fa2708c0d1867c3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+47d1b8150855fcb167cec86ae78fa08eed8f245c")]
 [assembly: System.Reflection.AssemblyProductAttribute("MoodPlaylistManager")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MoodPlaylistManager")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

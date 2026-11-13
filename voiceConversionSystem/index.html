@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="VoiceForge is a voice processing workspace for authorized voice samples and speech generation." />
+    <meta name="theme-color" content="#111513" />
+    <title>VoiceForge — Voice processing workspace</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#/playlists" aria-label="Mood Playlist Manager home">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>VOICEFORGE</span>
+        </a>
+        <button id="nav-toggle" class="icon-button mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">
+          <span class="menu-icon" aria-hidden="true"></span>
+        </button>
+        <div class="topbar-actions">
+          <span class="connection-status"><span id="api-indicator" aria-hidden="true"></span><strong id="api-status">CHECKING API</strong></span>
+          <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Switch to light theme" title="Switch theme">
+            <span class="theme-icon" aria-hidden="true"></span>
+          </button>
+          <a id="account-link" class="topbar-account" href="#/login">Sign in</a>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside id="primary-nav" class="sidebar" aria-label="Main navigation">
+          <div class="nav-section">
+            <p class="nav-label">MOOD PLAYLISTS</p>
+            <a class="nav-link" href="#/playlists" data-route="playlists"><span class="nav-icon icon-grid" aria-hidden="true"></span>Playlists</a>
+          </div>
+          <div class="nav-section">
+            <p class="nav-label">VOICE CLONING</p>
+            <a class="nav-link" href="#/home" data-route="home"><span class="nav-icon icon-grid" aria-hidden="true"></span>Voice workspace</a>
+            <a class="nav-link" href="#/dashboard" data-route="dashboard"><span class="nav-icon icon-grid" aria-hidden="true"></span>Overview</a>
+            <a class="nav-link" href="#/studio" data-route="studio"><span class="nav-icon icon-wave" aria-hidden="true"></span>Voice studio</a>
+            <a class="nav-link" href="#/generations" data-route="generations"><span class="nav-icon icon-audio" aria-hidden="true"></span>My generations</a>
+            <a class="nav-link" href="#/voices" data-route="voices"><span class="nav-icon icon-library" aria-hidden="true"></span>Voice library</a>
+          </div>
+          <div class="nav-section">
+            <p class="nav-label">ACCOUNT</p>
+            <a class="nav-link" href="#/settings" data-route="settings"><span class="nav-icon icon-settings" aria-hidden="true"></span>Settings</a>
+            <a class="nav-link" href="#/pricing" data-route="pricing"><span class="nav-icon icon-card" aria-hidden="true"></span>Plans &amp; billing</a>
+          </div>
+          <div class="sidebar-bottom">
+            <div class="backend-note">
+              <span class="backend-dot" aria-hidden="true"></span>
+              <div><strong>API STATUS</strong><span id="backend-status">Checking services</span></div>
+            </div>
+            <a class="nav-link" href="#/help" data-route="help"><span class="nav-icon icon-help" aria-hidden="true"></span>Help &amp; FAQ</a>
+            <a class="nav-link" href="#/terms" data-route="terms"><span class="nav-icon icon-doc" aria-hidden="true"></span>Policies</a>
+          </div>
+        </aside>
+
+        <main id="main-content" class="main-content" tabindex="-1">
+          <div id="app" class="page-content"></div>
+          <footer class="site-footer">
+            <span>MOOD PLAYLISTS <span class="footer-divider">/</span> VOICE CLONING</span>
+            <nav aria-label="Legal and help">
+              <a href="#/help">Help</a>
+              <a href="#/terms">Terms</a>
+              <a href="#/privacy">Privacy</a>
+              <a href="#/cookies">Cookies</a>
+              <button id="cookie-settings" class="text-button" type="button">Cookie settings</button>
+            </nav>
+          </footer>
+        </main>
+      </div>
+    </div>
+
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <section id="cookie-banner" class="cookie-banner" aria-label="Cookie preferences" hidden>
+      <div><strong>Privacy preferences</strong><p>Only essential local preferences are stored. Optional analytics are not enabled.</p></div>
+      <div class="cookie-actions">
+        <button class="button button-outline" type="button" data-cookie-choice="essential">Essential only</button>
+        <button class="button button-primary" type="button" data-cookie-choice="all">Accept</button>
+      </div>
+    </section>
+  </body>
+</html>

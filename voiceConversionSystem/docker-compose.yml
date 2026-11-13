@@ -1,0 +1,77 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://voiceforge@postgres:5432/voiceforge
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_STORAGE_ROOT: /app/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - voice_data:/app/data
+      - ./models:/app/models:ro
+      - tts_model_cache:/home/app/.local/share/tts
+      - huggingface_model_cache:/home/app/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: ["celery", "-A", "app.tasks.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=1"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://voiceforge@postgres:5432/voiceforge
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      REDIS_URL: redis://redis:6379/0
+      LOCAL_STORAGE_ROOT: /app/data
+    volumes:
+      - voice_data:/app/data
+      - ./models:/app/models:ro
+      - tts_model_cache:/home/app/.local/share/tts
+      - huggingface_model_cache:/home/app/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: voiceforge
+      POSTGRES_USER: voiceforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voiceforge -d voiceforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  voice_data:
+  tts_model_cache:
+  huggingface_model_cache:

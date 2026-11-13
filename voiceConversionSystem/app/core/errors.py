@@ -1,0 +1,27 @@
+from typing import Any
+
+
+class AppError(Exception):
+    def __init__(
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        *,
+        headers: dict[str, str] | None = None,
+        data: Any = None,
+    ) -> None:
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+        self.headers = headers
+        self.data = data
+        super().__init__(message)
+
+
+class ModelUnavailableError(Exception):
+    pass
+
+
+class StorageError(Exception):
+    pass
