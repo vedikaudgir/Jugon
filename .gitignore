@@ -1,0 +1,30 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# IDE and OS state
+.vs/
+.idea/
+.vscode/
+*.suo
+.DS_Store
+Thumbs.db
+
+# .NET build output
+**/bin/
+**/obj/
+
+# Python environments, caches, and bytecode
+**/.venv/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.py[cod]
+
+# Voice backend local data and model weights
+/backends/voice-backend/data/
+/backends/voice-backend/models/
+*.db
+*.sqlite3
