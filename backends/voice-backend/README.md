@@ -1,6 +1,6 @@
-# VoiceForge backend
+# JUGON Voice Service
 
-FastAPI backend for the VoiceForge frontend. PostgreSQL stores account and job metadata; Redis provides request-rate counters and the Celery broker; audio files live in private local storage by default or an S3-compatible bucket. The Celery worker supports XTTS-v2 reference-speaker-conditioned speech generation; see [the ML pipeline guide](../../docs/ml-pipeline.md) for model setup, licensing, hardware, and evaluation.
+FastAPI service for JUGON accounts, authorized voice samples, and AI speech generation. PostgreSQL stores account and job metadata; Redis provides request-rate counters and the Celery broker; audio files live in private local storage by default or an S3-compatible bucket. The Celery worker supports XTTS-v2 reference-speaker-conditioned speech generation; see [the ML pipeline guide](../../docs/ml-pipeline.md) for model setup, licensing, hardware, and evaluation.
 
 ## Local development
 
@@ -15,7 +15,7 @@ Requirements: Python 3.12+, Docker Compose, and ffmpeg/ffprobe. Install the opti
 
    The API applies Alembic migrations before starting. The worker shares the private audio volume with the API. Swagger UI is at `http://localhost:8000/docs`; readiness is at `/api/health/ready`.
 
-3. Serve the existing static frontend from the `frontend` directory (for example, run `python -m http.server 5173` after changing to that directory). On localhost, VoiceForge defaults to `http://localhost:8000/api` and Mood Playlist Manager defaults to `http://localhost:5028/api`. Override either by setting `window.VOICEFORGE_API_BASE` or `window.MOOD_PLAYLIST_API_BASE` before `app.js`. The frontend calls `/Playlists` and `/Songs` on the .NET backend; configure its `AllowedOrigins` setting to include the frontend's exact origin. For the VoiceForge API, add the frontend origin to `FRONTEND_ORIGINS`; credentialed refresh-cookie requests require HTTPS in production. For a same-origin production deployment, set `window.VOICEFORGE_API_BASE` to `/api` and configure `window.MOOD_PLAYLIST_API_BASE` to the deployed .NET API.
+3. Serve the JUGON static frontend from the `frontend` directory (for example, run `python -m http.server 5173` after changing to that directory). On localhost, JUGON defaults to the voice API at `http://localhost:8000/api` and the music & mood API at `http://localhost:5028/api`. Override these with `window.JUGON_API_BASE` and `window.JUGON_PLAYLIST_API_BASE` before `app.js`. The previous `window.VOICEFORGE_API_BASE` and `window.MOOD_PLAYLIST_API_BASE` settings remain supported as fallbacks. The frontend calls `/Playlists` and `/Songs` on the .NET backend; configure its `AllowedOrigins` setting to include the frontend's exact origin. For the voice API, add the frontend origin to `FRONTEND_ORIGINS`; credentialed refresh-cookie requests require HTTPS in production. For a same-origin production deployment, set `window.JUGON_API_BASE` to `/api` and configure `window.JUGON_PLAYLIST_API_BASE` to the deployed .NET API.
 
 The Compose stack includes XTTS and CPU-capable PyTorch, so the image is large. Model weights are cached in persistent Docker volumes and fetched on first use. A GPU deployment needs a compatible NVIDIA container runtime, CUDA/PyTorch build, model artifacts and driver setup. Keep model artifacts trusted and outside Git.
 

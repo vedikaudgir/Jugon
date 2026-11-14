@@ -1,1 +1,1 @@
-"""Command-line tools for the VoiceForge backend."""
+"""Command-line tools for the JUGON voice service."""
