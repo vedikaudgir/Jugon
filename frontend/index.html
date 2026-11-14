@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="VoiceForge is a voice processing workspace for authorized voice samples and speech generation." />
-    <meta name="theme-color" content="#111513" />
-    <title>VoiceForge — Voice processing workspace</title>
+    <meta name="description" content="JUGON (呪言) brings mood-based music discovery and consent-first voice generation together. Find your sound." />
+    <meta name="theme-color" content="#111116" />
+    <title>JUGON 呪言 — Find your sound.</title>
     <link rel="stylesheet" href="styles.css" />
     <script src="app.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
-        <a class="brand" href="#/playlists" aria-label="Mood Playlist Manager home">
-          <span class="brand-mark" aria-hidden="true">V</span>
-          <span>VOICEFORGE</span>
+        <a class="brand" href="#/home" aria-label="JUGON home">
+          <span class="brand-mark" aria-hidden="true">呪</span>
+          <span class="brand-lockup"><span class="brand-name">JUGON</span><span class="brand-jp" lang="ja">呪言</span></span>
         </a>
         <button id="nav-toggle" class="icon-button mobile-nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">
           <span class="menu-icon" aria-hidden="true"></span>
@@ -31,11 +31,11 @@
       <div class="workspace">
         <aside id="primary-nav" class="sidebar" aria-label="Main navigation">
           <div class="nav-section">
-            <p class="nav-label">MOOD PLAYLISTS</p>
+            <p class="nav-label">MUSIC &amp; MOOD</p>
             <a class="nav-link" href="#/playlists" data-route="playlists"><span class="nav-icon icon-grid" aria-hidden="true"></span>Playlists</a>
           </div>
           <div class="nav-section">
-            <p class="nav-label">VOICE CLONING</p>
+            <p class="nav-label">VOICE STUDIO</p>
             <a class="nav-link" href="#/home" data-route="home"><span class="nav-icon icon-grid" aria-hidden="true"></span>Voice workspace</a>
             <a class="nav-link" href="#/dashboard" data-route="dashboard"><span class="nav-icon icon-grid" aria-hidden="true"></span>Overview</a>
             <a class="nav-link" href="#/studio" data-route="studio"><span class="nav-icon icon-wave" aria-hidden="true"></span>Voice studio</a>
@@ -60,7 +60,7 @@
         <main id="main-content" class="main-content" tabindex="-1">
           <div id="app" class="page-content"></div>
           <footer class="site-footer">
-            <span>MOOD PLAYLISTS <span class="footer-divider">/</span> VOICE CLONING</span>
+            <span>JUGON <span class="footer-divider">/</span> FIND YOUR SOUND</span>
             <nav aria-label="Legal and help">
               <a href="#/help">Help</a>
               <a href="#/terms">Terms</a>

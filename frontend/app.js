@@ -1,13 +1,15 @@
 const defaultVoiceApiBase = ["localhost", "127.0.0.1"].includes(window.location.hostname)
   ? "http://localhost:8000/api"
   : "/api";
-const API_BASE = (window.VOICEFORGE_API_BASE || defaultVoiceApiBase).replace(/\/$/, "");
-const PLAYLIST_API_BASE = (window.MOOD_PLAYLIST_API_BASE || "http://localhost:5028/api").replace(/\/$/, "");
+const API_BASE = (window.JUGON_API_BASE || window.VOICEFORGE_API_BASE || defaultVoiceApiBase).replace(/\/$/, "");
+const PLAYLIST_API_BASE = (window.JUGON_PLAYLIST_API_BASE || window.MOOD_PLAYLIST_API_BASE || "http://localhost:5028/api").replace(/\/$/, "");
+const THEME_STORAGE_KEY = "jugon-theme";
+const COOKIE_CHOICE_STORAGE_KEY = "jugon-cookie-choice";
 const app = document.querySelector("#app");
 const root = document.documentElement;
 const pageTitles = {
-  playlists: "Mood playlists",
-  home: "Voice processing workspace",
+  playlists: "Music & mood",
+  home: "Find your sound",
   studio: "Voice studio",
   dashboard: "Overview",
   generations: "My generations",
@@ -26,8 +28,8 @@ const pageDescriptions = {
   playlists: "Create and manage playlists, songs and moods.",
   home: "A focused workspace for authorized voice samples and speech generation.",
   studio: "Record or upload an authorized voice sample and generate speech.",
-  pricing: "VoiceForge plans and pricing information.",
-  help: "VoiceForge product help and frequently asked questions.",
+  pricing: "JUGON plans and billing information.",
+  help: "JUGON help for mood playlists and consent-first voice generation.",
 };
 const state = {
   route: "home",
@@ -54,8 +56,8 @@ const state = {
 };
 
 const routeAliases = {
-  "": "playlists",
-  "/": "playlists",
+  "": "home",
+  "/": "home",
   "/playlists": "playlists",
   "/home": "home",
   "/studio": "studio",
@@ -149,6 +151,14 @@ function readStorage(key) {
   }
 }
 
+function readLegacyPreference(key, legacyKey) {
+  const saved = readStorage(key);
+  if (saved !== null) return saved;
+  const legacy = readStorage(legacyKey);
+  if (legacy !== null) writeStorage(key, legacy);
+  return legacy;
+}
+
 function writeStorage(key, value) {
   try {
     window.localStorage.setItem(key, value);
@@ -214,7 +224,7 @@ async function apiRequest(path, options = {}, retry = true) {
       credentials: "include",
     });
   } catch {
-    throw new APIError("The VoiceForge API could not be reached. Confirm that the backend is running.", 0, "API_UNAVAILABLE");
+    throw new APIError("JUGON voice services could not be reached. Confirm that the API is running.", 0, "API_UNAVAILABLE");
   }
   if (response.status === 401 && retry && path !== "/auth/refresh") {
     const refreshed = await requestAccessRefresh();
@@ -242,7 +252,7 @@ async function playlistApiRequest(path, options = {}) {
     response = await fetch(`${PLAYLIST_API_BASE}${path}`, { ...options, headers });
   } catch {
     throw new APIError(
-      "The Mood Playlist Manager API could not be reached. Confirm that the .NET backend is running.",
+      "JUGON music services could not be reached. Confirm that the playlist API is running.",
       0,
       "PLAYLIST_API_UNAVAILABLE",
     );
@@ -447,7 +457,7 @@ function setTheme(theme, persist = true) {
     toggle.setAttribute("aria-label", `Switch to ${targetTheme} theme`);
     toggle.title = `Switch to ${targetTheme} theme`;
   }
-  if (persist) writeStorage("voiceforge-theme", state.theme);
+  if (persist) writeStorage(THEME_STORAGE_KEY, state.theme);
 }
 
 function notify(message, type = "info") {
@@ -477,30 +487,30 @@ function emptyState(icon, title, description, action = "") {
 function renderHome() {
   return `<section class="landing-hero">
     <div class="landing-copy">
-      <p class="eyebrow"><span class="status-pip"></span> VOICE PROCESSING WORKSPACE</p>
-      <h1>Make every voice<br />sound like <span>yours.</span></h1>
-      <p class="hero-description">Turn a voice sample and a script into natural-sounding speech. A precise, simple workspace built for authorized voice projects.</p>
-      <div class="hero-actions"><a class="button button-primary" href="#/studio">Open voice studio <span aria-hidden="true">→</span></a><a class="button button-outline" href="#/help">Explore how it works</a></div>
+      <p class="eyebrow"><span class="status-pip"></span> JUGON <span lang="ja">呪言</span> · FIND YOUR SOUND</p>
+      <h1>Find your<br /><span>sound.</span></h1>
+      <p class="hero-description">Follow your mood into music, build playlists that feel like you, and create speech with a voice you have permission to reproduce.</p>
+      <div class="hero-actions"><a class="button button-primary" href="#/playlists">Explore music &amp; moods <span aria-hidden="true">→</span></a><a class="button button-outline" href="#/studio">Open voice studio</a></div>
       <p class="consent-note"><span aria-hidden="true">!</span> Only use voices you own or have explicit permission to reproduce.</p>
     </div>
-    <div class="hero-console" aria-label="Voice processing workflow preview">
-      <div class="console-top"><span>PROCESS / 001</span><span class="console-live"><i></i> READY</span></div>
+    <div class="hero-console" aria-label="JUGON music and voice workspace">
+      <div class="console-top"><span>JUGON / 001</span><span class="console-live"><i></i> YOUR SOUND</span></div>
       <div class="console-wave" aria-hidden="true"><div class="wave-axis"></div><svg viewBox="0 0 640 160" preserveAspectRatio="none"><path d="M0 80h38l10-8 9 15 13-38 12 70 13-52 10 18h34l9-10 10 17 12-45 13 74 12-57 11 21h31l10-11 11 16 12-38 13 69 12-48 12 12h38l10-8 9 15 13-39 12 66 13-48 11 14h34l9-12 11 18 12-45 13 68 12-47 11 18h37l10-11 10 15 13-37 12 63 13-43 12 12h40" /></svg></div>
-      <div class="console-readout"><div><span>INPUT SOURCE</span><strong>VOICE SAMPLE</strong></div><div><span>TEXT PAYLOAD</span><strong>READY FOR SCRIPT</strong></div><div><span>OUTPUT FORMAT</span><strong>WAV / MP3</strong></div></div>
-      <div class="console-footer"><span>VOICEFORGE ENGINE</span><span>API INTEGRATION</span></div>
+      <div class="console-readout"><div><span>DISCOVER</span><strong>BY YOUR MOOD</strong></div><div><span>CREATE</span><strong>WITH YOUR VOICE</strong></div><div><span>KEEP</span><strong>YOUR PLAYLISTS</strong></div></div>
+      <div class="console-footer"><span>JUGON AUDIO WORKSPACE</span><span lang="ja">呪言</span></div>
     </div>
   </section>
   <section class="landing-section">
-    <div class="section-heading"><div><p class="eyebrow">WORKFLOW</p><h2>From sample to speech.</h2></div><p>A clear, controlled process at every step.</p></div>
+    <div class="section-heading"><div><p class="eyebrow">THE JUGON FLOW</p><h2>Explore, collect, create.</h2></div><p>Music for your moods and voice tools for your words.</p></div>
     <div class="feature-grid workflow-grid">
-      <article class="feature-card"><span class="feature-index">01 / CAPTURE</span><span class="feature-icon icon-mic" aria-hidden="true"></span><h3>Bring a voice sample</h3><p>Record directly in your browser or upload an audio file. Listen and confirm before continuing.</p></article>
-      <article class="feature-card"><span class="feature-index">02 / SCRIPT</span><span class="feature-icon icon-text" aria-hidden="true"></span><h3>Write what to say</h3><p>Enter your script and review it before sending the voice and text to your connected service.</p></article>
-      <article class="feature-card"><span class="feature-index">03 / GENERATE</span><span class="feature-icon icon-output" aria-hidden="true"></span><h3>Review the output</h3><p>Listen to generated audio, check its details and download the file when it is ready.</p></article>
+      <article class="feature-card"><span class="feature-index">01 / DISCOVER</span><span class="feature-icon icon-library" aria-hidden="true"></span><h3>Explore by mood</h3><p>Organize songs around the moods and artists you want to hear more of.</p></article>
+      <article class="feature-card"><span class="feature-index">02 / COLLECT</span><span class="feature-icon icon-audio" aria-hidden="true"></span><h3>Build your playlists</h3><p>Keep favorite tracks in personal collections that are easy to revisit and edit.</p></article>
+      <article class="feature-card"><span class="feature-index">03 / CREATE</span><span class="feature-icon icon-mic" aria-hidden="true"></span><h3>Give words a voice</h3><p>Use an authorized voice sample to generate speech, then listen to and download the result.</p></article>
     </div>
   </section>
   <section class="landing-section product-callout">
-    <div><p class="eyebrow">BUILT FOR CONTROL</p><h2>Your voice projects,<br />organized in one place.</h2><p>Keep generation history, authorized voice samples and account preferences together in your workspace.</p></div>
-    <div class="callout-links"><a href="#/dashboard">Workspace overview <span>→</span></a><a href="#/voices">Voice library <span>→</span></a><a href="#/generations">Generation history <span>→</span></a></div>
+    <div><p class="eyebrow">ONE AUDIO WORKSPACE</p><h2>Music for your mood.<br />A voice for your words.</h2><p>Keep mood-based playlists and consent-first voice projects together in JUGON.</p></div>
+    <div class="callout-links"><a href="#/playlists">Explore your playlists <span>→</span></a><a href="#/voices">Voice library <span>→</span></a><a href="#/generations">Generation history <span>→</span></a></div>
   </section>
   <section class="notice-panel"><span class="notice-mark" aria-hidden="true">!</span><p><strong>Responsible voice use</strong><br />Voice cloning can affect real people. Only clone your own voice or voices you have clear, informed permission to use. Do not impersonate others or mislead listeners.</p><a href="#/help">Read our usage guidance</a></section>`;
 }
@@ -528,7 +538,7 @@ function renderPlaylistWorkspace() {
   const playlistOptions = (playlists || []).map((item) =>
     `<option value="${escapeHtml(item.id)}" ${item.id === state.selectedPlaylistId ? "selected" : ""}>${escapeHtml(item.playlistName)}</option>`,
   ).join("");
-  return `${pageHeader("MOOD PLAYLIST MANAGER", "Your playlists", "Create playlists, organize songs and keep your music in the right mood.", '<span class="backend-badge"><i></i> .NET PLAYLIST API</span>')}
+  return `${pageHeader("JUGON / MUSIC & MOOD", "Your playlists", "Explore music through mood-based collections and keep favorite tracks together.", '<span class="backend-badge"><i></i> MUSIC SERVICE</span>')}
     <div class="settings-grid">
       <section class="panel settings-panel"><p class="eyebrow">PLAYLIST DETAILS</p><h2 id="playlist-form-title">Create a playlist</h2><form id="playlist-form"><input type="hidden" name="recordId" /><label class="field-label" for="playlist-name">PLAYLIST NAME</label><input id="playlist-name" name="playlistName" maxlength="160" required placeholder="e.g. Morning focus" /><label class="field-label" for="playlist-mood">MOOD</label><input id="playlist-mood" name="mood" maxlength="100" required placeholder="e.g. Calm" /><label class="field-label" for="playlist-artist">ARTIST</label><input id="playlist-artist" name="artist" maxlength="160" required placeholder="Favorite artist" /><p id="playlist-form-error" class="form-message error-text" role="alert" hidden></p><button id="playlist-submit" class="button button-primary" type="submit">Create playlist</button> <button class="button button-outline" type="button" data-action="reset-playlist-form" hidden>Cancel edit</button></form></section>
       <section class="panel settings-panel"><p class="eyebrow">TRACK DETAILS</p><h2 id="song-form-title">Add a song</h2><form id="song-form"><input type="hidden" name="recordId" /><label class="field-label" for="song-playlist">PLAYLIST</label><select id="song-playlist" name="playlistId" required ${playlists?.length ? "" : "disabled"}>${playlists?.length ? playlistOptions : '<option value="">Create a playlist first</option>'}</select><label class="field-label" for="song-title">SONG TITLE</label><input id="song-title" name="title" maxlength="160" required placeholder="Song title" /><label class="field-label" for="song-artist">ARTIST</label><input id="song-artist" name="artist" maxlength="160" required placeholder="Artist name" /><p id="song-form-error" class="form-message error-text" role="alert" hidden></p><button id="song-submit" class="button button-primary" type="submit" ${playlists?.length ? "" : "disabled"}>Add song</button> <button class="button button-outline" type="button" data-action="reset-song-form" hidden>Cancel edit</button></form></section>
@@ -692,39 +702,39 @@ function renderStudio() {
     <section class="panel result-panel" aria-labelledby="result-title"><div class="result-panel-header"><div class="panel-heading"><div class="step-tag">03 <span>AUDIO OUTPUT</span></div><div><h2 id="result-title">Generated result</h2><p id="result-description">Your converted audio and file details will appear here.</p></div></div><span id="result-state" class="state-chip">WAITING FOR INPUT</span></div>
       <div id="result-empty" class="result-empty"><span class="output-icon" aria-hidden="true"></span><div><strong>No output generated</strong><p>Confirm a voice sample and add a script to create your audio.</p></div></div>
       <div id="result-content" class="result-content" hidden><div class="result-file"><span class="file-icon" aria-hidden="true"></span><div><strong id="result-filename">voice-conversion.wav</strong><span id="result-file-meta">Audio output</span></div><span id="result-duration" class="duration-label">--:--</span></div><audio id="result-player" controls preload="metadata">Your browser does not support audio playback.</audio><div class="result-download-row"><span id="result-ready-message">Output ready for review.</span><a id="download-link" class="button button-outline" download="voice-conversion.wav"><span class="download-icon" aria-hidden="true"></span>Download audio</a></div></div>
-      <div id="processing-state" class="processing-state" hidden><span class="spinner spinner-large" aria-hidden="true"></span><div><strong>Processing voice sample</strong><p id="processing-message">Sending the sample and script to your conversion service…</p></div><span class="processing-indicator">IN PROGRESS</span></div>
+      <div id="processing-state" class="processing-state" hidden><span class="spinner spinner-large" aria-hidden="true"></span><div><strong>Creating your JUGON voice generation</strong><p id="processing-message">Sending your authorized sample and script to the JUGON voice service…</p></div><span class="processing-indicator">IN PROGRESS</span></div>
     </section>
-    <p class="studio-footnote">Audio is processed by your configured conversion backend. This preview does not store or retain submitted files.</p>`;
+    <p class="studio-footnote">Voice samples and generated audio are stored in your configured private storage until deleted. Only use recordings you have permission to reproduce.</p>`;
 }
 
 function renderDashboard() {
   const sessionResult = state.result
     ? `<div class="session-result"><div class="result-file"><span class="file-icon" aria-hidden="true"></span><div><strong>${escapeHtml(state.result.filename)}</strong><span>Current browser session</span></div><a class="button button-small button-outline" href="#/generations">View output</a></div></div>`
     : emptyState("icon-audio", "No generations yet", "Generated audio from this browser session will be available here.", '<a class="button button-outline" href="#/studio">Open voice studio</a>');
-  return `${pageHeader("WORKSPACE / OVERVIEW", "Good to see you.", "Your voice processing workspace at a glance.", '<span class="backend-badge"><i></i> ACCOUNT DATA NOT CONNECTED</span>')}
-    <div class="metric-grid"><article class="metric-card"><span>GENERATIONS</span><strong>—</strong><small>Connect account services to load usage</small></article><article class="metric-card"><span>VOICE SAMPLES</span><strong>—</strong><small>Saved library requires account storage</small></article><article class="metric-card"><span>PLAN STATUS</span><strong>Preview</strong><small>No billing provider is configured</small></article></div>
+  return `${pageHeader("JUGON / OVERVIEW", "Good to see you.", "Your music and voice activity, together.", '<span class="backend-badge"><i></i> LOADING ACCOUNT</span>')}
+    <div class="metric-grid"><article class="metric-card"><span>GENERATIONS</span><strong>—</strong><small>Loading your voice activity</small></article><article class="metric-card"><span>VOICE SAMPLES</span><strong>—</strong><small>Loading your saved library</small></article><article class="metric-card"><span>ACCOUNT</span><strong>—</strong><small>Loading your account status</small></article></div>
     <section class="panel dashboard-panel"><div class="section-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Recent generations</h2></div><a class="text-link" href="#/generations">View all <span aria-hidden="true">→</span></a></div>${sessionResult}</section>
     <section class="panel quickstart-panel"><div><p class="eyebrow">READY WHEN YOU ARE</p><h2>Start with a voice sample.</h2><p>Record or upload a sample, add your script and review the generated output.</p></div><a class="button button-primary" href="#/studio">Open voice studio <span aria-hidden="true">→</span></a></section>`;
 }
 
 function renderGenerations() {
   const content = state.result
-    ? `<div class="generation-row"><div class="generation-main"><span class="file-icon" aria-hidden="true"></span><div><strong>${escapeHtml(state.result.filename)}</strong><span>Generated in this browser session · ${escapeHtml(state.result.duration || "Duration unavailable")}</span></div></div><audio controls preload="metadata" src="${escapeHtml(state.result.url)}"></audio><a class="button button-outline button-small" href="${escapeHtml(state.result.url)}" download="${escapeHtml(state.result.filename)}">Download</a></div><p class="backend-footnote">Session output only. Persistent history requires a connected account backend.</p>`
-    : emptyState("icon-audio", "Nothing generated yet", "When you generate speech, the result will be available in this browser session. Persistent history requires account storage.", '<a class="button button-primary" href="#/studio">Create a generation</a>');
+    ? `<div class="generation-row"><div class="generation-main"><span class="file-icon" aria-hidden="true"></span><div><strong>${escapeHtml(state.result.filename)}</strong><span>Generated in this session · ${escapeHtml(state.result.duration || "Duration unavailable")}</span></div></div><audio controls preload="metadata" src="${escapeHtml(state.result.url)}"></audio><a class="button button-outline button-small" href="${escapeHtml(state.result.url)}" download="${escapeHtml(state.result.filename)}">Download</a></div><p class="backend-footnote">Your saved JUGON jobs also appear in this library.</p>`
+    : emptyState("icon-audio", "Nothing generated yet", "Your saved JUGON speech generations will appear here.", '<a class="button button-primary" href="#/studio">Create a generation</a>');
   return `${pageHeader("WORKSPACE / LIBRARY", "My generations", "Review and download your generated audio.", '<a class="button button-primary" href="#/studio">New generation</a>')}<section class="panel library-panel"><div class="table-heading"><span>FILE</span><span>PLAYBACK</span><span>ACTION</span></div><div id="generations-list">${state.user ? '<p class="loading-line">Loading your generations…</p>' : content}</div></section>`;
 }
 
 function renderVoices() {
   const sample = state.sample
-    ? `<div class="voice-row"><div class="voice-name"><span class="voice-avatar" aria-hidden="true">V</span><div><strong>${escapeHtml(state.sample.name)}</strong><span>${state.sampleConfirmed ? "Confirmed for this session" : "Preview only · not confirmed"} · ${escapeHtml(state.sample.source)}</span></div></div><audio controls preload="metadata" src="${escapeHtml(state.sample.url)}"></audio><button class="button button-outline button-small" type="button" data-action="remove-session-sample">Remove</button></div>`
-    : emptyState("icon-library", "Your voice library is empty", "Saved voice samples will appear here after account storage is connected. A studio sample is only kept for the current browser session.", '<a class="button button-outline" href="#/studio">Add a voice sample</a>');
+    ? `<div class="voice-row"><div class="voice-name"><span class="voice-avatar" aria-hidden="true">J</span><div><strong>${escapeHtml(state.sample.name)}</strong><span>${state.sampleConfirmed ? "Confirmed for this session" : "Preview only · not confirmed"} · ${escapeHtml(state.sample.source)}</span></div></div><audio controls preload="metadata" src="${escapeHtml(state.sample.url)}"></audio><button class="button button-outline button-small" type="button" data-action="remove-session-sample">Remove</button></div>`
+    : emptyState("icon-library", "Your voice library is empty", "Sign in to view saved samples, or add an authorized sample in the studio.", '<a class="button button-outline" href="#/studio">Add a voice sample</a>');
   return `${pageHeader("WORKSPACE / LIBRARY", "Voice library", "Manage your saved voice samples.", '<a class="button button-primary" href="#/studio">Add voice sample</a>')}<section class="panel library-panel"><div class="section-heading"><div><p class="eyebrow">SAVED VOICES</p><h2>Voice samples</h2></div><span class="backend-badge"><i></i> ${state.user ? "PRIVATE TO YOUR ACCOUNT" : "SIGN IN REQUIRED"}</span></div><div id="voices-list">${state.user ? '<p class="loading-line">Loading your voice samples…</p>' : sample}</div></section>`;
 }
 
 function renderSettings() {
   return `${pageHeader("ACCOUNT / PREFERENCES", "Account settings", "Manage your profile, security and preferences.")}
     <div class="settings-grid"><section class="panel settings-panel"><p class="eyebrow">PROFILE</p><h2>Personal information</h2><form id="profile-form"><label class="field-label" for="profile-name">DISPLAY NAME</label><input id="profile-name" name="display_name" maxlength="120" autocomplete="name" /><label class="field-label" for="profile-email">EMAIL ADDRESS</label><input id="profile-email" name="email" type="email" required autocomplete="email" /><p id="profile-error" class="form-message error-text" role="alert" hidden></p><button class="button button-outline" type="submit">Save profile</button></form></section>
-    <section class="panel settings-panel"><p class="eyebrow">PREFERENCES</p><h2>Appearance</h2><p>Choose how VoiceForge looks on this device.</p><div class="setting-row"><div><strong>Color theme</strong><span>Saved to your account and this browser</span></div><button id="settings-theme-toggle" class="button button-outline" type="button">${state.theme === "dark" ? "Dark theme" : "Light theme"} · Change</button></div><div class="setting-row"><div><strong>Cookie preferences</strong><span>Manage optional local preferences</span></div><button class="button button-outline" type="button" data-action="open-cookies">Manage</button></div></section>
+    <section class="panel settings-panel"><p class="eyebrow">PREFERENCES</p><h2>Appearance</h2><p>Choose how JUGON looks on this device.</p><div class="setting-row"><div><strong>Color theme</strong><span>Saved to your account and this browser</span></div><button id="settings-theme-toggle" class="button button-outline" type="button">${state.theme === "dark" ? "Dark theme" : "Light theme"} · Change</button></div><div class="setting-row"><div><strong>Cookie preferences</strong><span>Manage optional local preferences</span></div><button class="button button-outline" type="button" data-action="open-cookies">Manage</button></div></section>
     <section class="panel settings-panel"><p class="eyebrow">SECURITY</p><h2>Change password</h2><form id="password-form"><label class="field-label" for="current-password">CURRENT PASSWORD</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required /><label class="field-label" for="new-password">NEW PASSWORD · 10 CHARACTERS MINIMUM</label><input id="new-password" name="new_password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required /><p id="password-error" class="form-message error-text" role="alert" hidden></p><button class="button button-outline" type="submit">Update password</button></form></section>
     <section class="panel settings-panel account-danger"><p class="eyebrow">ACCOUNT MANAGEMENT</p><h2>Delete account</h2><p>Account deletion permanently removes your saved samples, generations and profile.</p><button class="button button-outline" type="button" data-action="delete-account">Delete account</button></section></div>`;
 }
@@ -757,7 +767,7 @@ function renderRemoteGeneration(generation) {
   const error = generation.error_message
     ? `<p class="form-message error-text">${escapeHtml(generation.error_message)}</p>`
     : "";
-  return `<article class="generation-entry"><div class="generation-main"><span class="file-icon" aria-hidden="true"></span><div><strong>Voice conversion · ${escapeHtml(generation.id.slice(0, 8))}</strong><span>${escapeHtml(formatDate(generation.created_at))} · ${escapeHtml(generation.text.slice(0, 140))}</span></div></div><span class="state-chip ${generation.status === "completed" ? "state-chip-success" : generation.status === "failed" ? "state-chip-error" : ""}">${status}</span><div class="generation-actions">${output}</div>${error}</article>`;
+  return `<article class="generation-entry"><div class="generation-main"><span class="file-icon" aria-hidden="true"></span><div><strong>JUGON speech · ${escapeHtml(generation.id.slice(0, 8))}</strong><span>${escapeHtml(formatDate(generation.created_at))} · ${escapeHtml(generation.text.slice(0, 140))}</span></div></div><span class="state-chip ${generation.status === "completed" ? "state-chip-success" : generation.status === "failed" ? "state-chip-error" : ""}">${status}</span><div class="generation-actions">${output}</div>${error}</article>`;
 }
 
 async function loadGenerationList() {
@@ -779,7 +789,7 @@ async function loadVoiceList() {
     list.innerHTML = emptyState("icon-library", "Your voice library is empty", "Upload and confirm a voice sample in the studio to save it to your account.", '<a class="button button-outline" href="#/studio">Add a voice sample</a>');
     return;
   }
-  list.innerHTML = result.map((voice) => `<article class="voice-row"><div class="voice-name"><span class="voice-avatar" aria-hidden="true">V</span><div><strong>${escapeHtml(voice.name)}</strong><span>${escapeHtml(voice.format.toUpperCase())} · ${voice.duration_seconds}s · ${escapeHtml(formatDate(voice.created_at))}</span></div></div><div class="voice-actions"><button class="button button-outline button-small" type="button" data-action="load-voice-audio" data-id="${escapeHtml(voice.id)}">Load preview</button><button class="button button-outline button-small" type="button" data-action="rename-voice" data-id="${escapeHtml(voice.id)}" data-name="${escapeHtml(voice.name)}">Rename</button></div><button class="button button-outline button-small" type="button" data-action="delete-voice" data-id="${escapeHtml(voice.id)}">Delete</button><div class="remote-audio" id="voice-audio-${escapeHtml(voice.id)}"></div></article>`).join("");
+  list.innerHTML = result.map((voice) => `<article class="voice-row"><div class="voice-name"><span class="voice-avatar" aria-hidden="true">J</span><div><strong>${escapeHtml(voice.name)}</strong><span>${escapeHtml(voice.format.toUpperCase())} · ${voice.duration_seconds}s · ${escapeHtml(formatDate(voice.created_at))}</span></div></div><div class="voice-actions"><button class="button button-outline button-small" type="button" data-action="load-voice-audio" data-id="${escapeHtml(voice.id)}">Load preview</button><button class="button button-outline button-small" type="button" data-action="rename-voice" data-id="${escapeHtml(voice.id)}" data-name="${escapeHtml(voice.name)}">Rename</button></div><button class="button button-outline button-small" type="button" data-action="delete-voice" data-id="${escapeHtml(voice.id)}">Delete</button><div class="remote-audio" id="voice-audio-${escapeHtml(voice.id)}"></div></article>`).join("");
 }
 
 async function loadDashboard() {
@@ -801,7 +811,7 @@ async function loadDashboard() {
   const panel = document.querySelector(".dashboard-panel");
   if (!panel) return;
   const rows = generations.length
-    ? generations.map((item) => `<div class="generation-entry"><div class="generation-main"><span class="file-icon" aria-hidden="true"></span><div><strong>${escapeHtml(item.status === "completed" ? `Voice conversion · ${item.id.slice(0, 8)}` : `Generation · ${item.status}`)}</strong><span>${escapeHtml(formatDate(item.created_at))} · ${escapeHtml(item.text.slice(0, 100))}</span></div></div><a class="text-link" href="#/generations">Details →</a></div>`).join("")
+    ? generations.map((item) => `<div class="generation-entry"><div class="generation-main"><span class="file-icon" aria-hidden="true"></span><div><strong>${escapeHtml(item.status === "completed" ? `JUGON speech · ${item.id.slice(0, 8)}` : `Generation · ${item.status}`)}</strong><span>${escapeHtml(formatDate(item.created_at))} · ${escapeHtml(item.text.slice(0, 100))}</span></div></div><a class="text-link" href="#/generations">Details →</a></div>`).join("")
     : emptyState("icon-audio", "No generations yet", "Your completed and in-progress jobs will appear here.", '<a class="button button-outline" href="#/studio">Open voice studio</a>');
   panel.querySelector(".session-result").outerHTML = `<div class="session-result">${rows}</div>`;
 }
@@ -817,22 +827,22 @@ async function loadSettings() {
 }
 
 function renderPricing() {
-  return `${pageHeader("PLANS / BILLING", "Plans & pricing", "Explore how a production pricing page can be connected to your billing provider.", '<span class="backend-badge"><i></i> BILLING NOT CONNECTED</span>')}
-    <div class="pricing-grid"><article class="plan-card"><p class="eyebrow">PERSONAL</p><h2>Starter</h2><p class="plan-price">Free <span>/ preview</span></p><p>For evaluating a voice workflow.</p><ul><li>Browser voice studio</li><li>Local session playback</li><li>Account features unavailable</li></ul><a class="button button-outline" href="#/studio">Try the studio</a></article>
-    <article class="plan-card plan-featured"><span class="plan-tag">FOR TEAMS</span><p class="eyebrow">PRODUCTION</p><h2>Professional</h2><p class="plan-price">Contact us <span>/ billing not configured</span></p><p>For teams connecting authorized voice services.</p><ul><li>Usage-based processing</li><li>Managed voice library</li><li>Team access controls</li></ul><button class="button button-primary" type="button" data-action="billing-required">Connect billing to continue</button></article>
+  return `${pageHeader("JUGON / PLANS & BILLING", "Plans & billing", "JUGON account and creation features are available; paid plans are not configured in this deployment.", '<span class="backend-badge"><i></i> BILLING NOT CONNECTED</span>')}
+    <div class="pricing-grid"><article class="plan-card"><p class="eyebrow">PERSONAL</p><h2>JUGON account</h2><p class="plan-price">Available <span>/ no charge collected</span></p><p>Explore the features enabled for this deployment.</p><ul><li>Mood-based playlists</li><li>Private voice library</li><li>Voice generation jobs</li></ul><a class="button button-outline" href="#/studio">Open voice studio</a></article>
+    <article class="plan-card plan-featured"><span class="plan-tag">FOR TEAMS</span><p class="eyebrow">PRODUCTION</p><h2>Professional</h2><p class="plan-price">Contact us <span>/ billing not configured</span></p><p>For teams with authorized voice workflows and operational needs.</p><ul><li>Usage-based processing</li><li>Managed voice library</li><li>Team access controls</li></ul><button class="button button-primary" type="button" data-action="billing-required">Billing not available</button></article>
     <article class="plan-card"><p class="eyebrow">CUSTOM</p><h2>Enterprise</h2><p class="plan-price">Let’s talk</p><p>For organizations with specific deployment needs.</p><ul><li>Custom service integration</li><li>Identity and access management</li><li>Operational support</li></ul><a class="button button-outline" href="#/help">Contact support</a></article></div>
     <p class="backend-footnote">Plan names and features are editable product placeholders, not active offers. No payment or subscription is collected by this frontend.</p>`;
 }
 
 function renderHelp() {
-  return `${pageHeader("SUPPORT / DOCUMENTATION", "Help & FAQ", "Guidance for using the studio and connecting production services.")}
+  return `${pageHeader("JUGON / SUPPORT", "Help & FAQ", "Guidance for music discovery, playlists, and responsible voice generation.")}
     <section class="panel help-panel"><p class="eyebrow">GETTING STARTED</p><h2>Using the voice studio</h2>
-    <details><summary>How do I create a voice generation?</summary><p>Open Voice Studio, record a sample or upload an audio file, listen to it, and confirm the sample. Enter your script and select Generate speech. The generated result appears with playback and download controls once a conversion API is connected.</p></details>
-    <details><summary>Why can’t I generate audio in this preview?</summary><p>The interface expects a backend at <code>/api/voice/convert</code>. No conversion service is configured in this project, so generation reports a connection error rather than displaying placeholder audio.</p></details>
+    <details><summary>How do I create a voice generation?</summary><p>Sign in, upload or record a voice sample you have permission to use, confirm the consent prompt, then write your script and submit it. The generation appears in your history when the configured voice model is available.</p></details>
+    <details><summary>Why is voice generation unavailable?</summary><p>Generation requires a running JUGON API and worker, plus an XTTS-v2 model configured by the operator. Check the service status and contact your administrator if the model is unavailable.</p></details>
     <details><summary>Can I use a voice sample without permission?</summary><p>No. Only clone your own voice or a voice you have explicit permission to use. Do not impersonate someone or create audio intended to mislead listeners.</p></details>
-    <details><summary>Are my recordings saved?</summary><p>No. This frontend keeps the current recording or uploaded sample in browser memory for the active session. Persistent storage requires a backend, a retention policy and appropriate access controls.</p></details>
-    <details><summary>How do I save a generation or voice?</summary><p>Persistent voice libraries and generation history need a connected account and storage service. Until then, audio created in the studio can be downloaded directly while its session result remains available.</p></details>
-    <details><summary>How do I create an account?</summary><p>Register with your email and a password of at least ten characters. Password-reset emails are available when SMTP delivery is configured on the backend.</p></details></section>
+    <details><summary>Are my recordings saved?</summary><p>Confirmed voice samples and generated audio are stored by the configured private storage service and associated with your account. You can delete saved samples and completed generations from your library.</p></details>
+    <details><summary>How do I discover music and save playlists?</summary><p>Open Music &amp; mood to create a playlist around a mood or artist, then add and manage songs in that collection.</p></details>
+    <details><summary>How do I create an account?</summary><p>Register with your email and a password of at least ten characters. Password-reset emails are available when SMTP delivery is configured by the operator.</p></details></section>
     <section class="notice-panel"><span class="notice-mark" aria-hidden="true">!</span><p><strong>Responsible voice use</strong><br />Only create or use voice replicas with the speaker’s permission. You are responsible for following applicable laws and obtaining appropriate consent.</p></section>`;
 }
 
@@ -862,9 +872,9 @@ function authShell(kind) {
       ${signup ? '<label class="field-label" for="auth-confirm">CONFIRM PASSWORD</label><div class="password-field"><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="Re-enter your password" /><button class="password-toggle" type="button" data-action="toggle-confirm" aria-label="Show confirmation password" aria-pressed="false">Show</button></div><label class="consent-checkbox"><input type="checkbox" name="voice-consent" required /><span>I will only clone voices I own or have explicit permission to use.</span></label><label class="consent-checkbox"><input type="checkbox" name="terms-accepted" required /><span>I agree to the <a href="#/terms">terms and conditions</a> and have read the <a href="#/privacy">privacy policy</a>.</span></label>' : ""}
       ${login ? '<div class="auth-inline-link"><a href="#/reset-password">Forgot password?</a></div>' : ""}`;
   }
-  return `<div class="auth-layout"><section class="auth-card"><div class="auth-brand"><span class="brand-mark" aria-hidden="true">V</span><span>VOICEFORGE</span></div><p class="eyebrow">${kind === "reset" ? "ACCOUNT RECOVERY" : "SECURE ACCESS"}</p><h1>${title}</h1><p class="auth-description">${description}</p><div class="backend-alert"><span class="backend-dot" aria-hidden="true"></span><p><strong>Secure API authentication.</strong><br />Requests are sent to the configured VoiceForge API. Password-reset email requires SMTP configuration.</p></div>
+  return `<div class="auth-layout"><section class="auth-card"><div class="auth-brand"><span class="brand-mark" aria-hidden="true">呪</span><span class="brand-lockup"><span class="brand-name">JUGON</span><span class="brand-jp" lang="ja">呪言</span></span></div><p class="eyebrow">${kind === "reset" ? "ACCOUNT RECOVERY" : "SECURE ACCESS"}</p><h1>${title}</h1><p class="auth-description">${description}</p><div class="backend-alert"><span class="backend-dot" aria-hidden="true"></span><p><strong>Secure JUGON account access.</strong><br />Password-reset email requires SMTP configuration.</p></div>
     <form id="auth-form" data-auth-kind="${kind}" data-reset-token="${resetToken ? "true" : "false"}">${fields}<p id="auth-error" class="form-message error-text" role="alert" hidden></p><button class="button button-primary auth-submit" type="submit">${login ? "Sign in" : signup ? "Create account" : resetToken ? "Update password" : "Send reset instructions"} <span aria-hidden="true">→</span></button></form>
-    <p class="auth-switch">${login ? 'New to VoiceForge? <a href="#/signup">Create an account</a>' : signup ? 'Already have an account? <a href="#/login">Sign in</a>' : 'Remembered your password? <a href="#/login">Sign in</a>'}</p><a class="auth-back" href="#/">← Back to home</a></section><aside class="auth-side"><p class="eyebrow">VOICEFORGE / ACCESS</p><h2>A focused workspace for responsible voice projects.</h2><p>Account services will be available when an identity provider is connected.</p><div class="auth-side-foot">SECURE BY DESIGN <span>·</span> CONSENT FIRST</div></aside></div>`;
+    <p class="auth-switch">${login ? 'New to JUGON? <a href="#/signup">Create an account</a>' : signup ? 'Already using JUGON? <a href="#/login">Sign in</a>' : 'Remembered your password? <a href="#/login">Sign in</a>'}</p><a class="auth-back" href="#/home">← Back to JUGON</a></section><aside class="auth-side"><p class="eyebrow">JUGON <span lang="ja">呪言</span> / ACCESS</p><h2>One place for your music and voice projects.</h2><p>Find tracks for your mood and create speech responsibly with an authorized voice.</p><div class="auth-side-foot">FIND YOUR SOUND <span>·</span> CONSENT FIRST</div></aside></div>`;
 }
 
 const legalPages = {
@@ -886,12 +896,12 @@ const legalPages = {
     title: "Privacy policy",
     intro: "Editable placeholder — document your actual data flows and obtain legal review before launch.",
     sections: [
-      ["1. Information collected", "Describe the account, device, audio sample, text, usage, and diagnostic information collected by your production application."],
+      ["1. Information collected", "Describe the account, device, audio sample, text, usage, and diagnostic information collected by this JUGON deployment."],
       ["2. How information is used", "Specify the purposes and legal bases for processing, including voice conversion, account administration, security, and support."],
       ["3. Voice samples and generated audio", "Explain whether voice recordings or derived data are retained, where they are processed, who can access them, and how users can request deletion."],
       ["4. Service providers and transfers", "List the processors, hosting providers, identity services, and international transfers used by your deployed system."],
       ["5. Retention and user rights", "Set retention periods and explain the rights and contact channels available to users in relevant jurisdictions."],
-      ["6. Contact and updates", "Add your privacy contact and policy effective date. This preview does not submit audio or personal data to a backend."],
+      ["6. Contact and updates", "Add your privacy contact and policy effective date. JUGON sends account data, authorized audio samples, and generation text to the configured services."],
     ],
   },
   cookies: {
@@ -899,8 +909,8 @@ const legalPages = {
     title: "Cookie policy",
     intro: "Editable placeholder — update this page to match cookies and similar technologies used in production.",
     sections: [
-      ["1. Essential storage", "This preview stores the selected color theme and cookie preference in local browser storage when available."],
-      ["2. Analytics and advertising", "No analytics or advertising integrations are configured in this frontend preview. Describe any tools added to a production deployment."],
+      ["1. Essential storage", "JUGON stores the selected color theme and cookie preference in local browser storage when available. Authentication also uses a refresh cookie as configured by the service."],
+      ["2. Analytics and advertising", "No analytics or advertising integrations are configured in the frontend. Describe any tools added to your deployment."],
       ["3. Managing preferences", "Use Cookie settings in the footer to revisit the local preference. Browser settings can also clear locally stored data."],
       ["4. Contact and changes", "Add the responsible organization, contact information, and an effective date before publishing."],
     ],
@@ -954,9 +964,9 @@ function render() {
     ? `${pageHeader("PRIVATE WORKSPACE", pageTitles[state.route], "Sign in to access your private workspace.")}${requireAccountPage(pageTitles[state.route])}`
     : renderRoute(state.route);
   const title = pageTitles[state.route] || pageTitles.home;
-  document.title = `${title} — VoiceForge`;
+  document.title = `${title} — JUGON 呪言`;
   document.querySelector('meta[name="description"]').content =
-    pageDescriptions[state.route] || `${title} for the VoiceForge voice processing workspace.`;
+    pageDescriptions[state.route] || `${title} — JUGON, for music discovery and responsible voice creation.`;
   updateNavigation(state.route);
   updateAccountControls();
   setTheme(state.theme, false);
@@ -1035,7 +1045,7 @@ function showResult(result) {
   document.querySelector("#result-empty").hidden = true;
   document.querySelector("#processing-state").hidden = true;
   document.querySelector("#result-content").hidden = false;
-  document.querySelector("#result-description").textContent = "Your converted audio is ready to review and download.";
+  document.querySelector("#result-description").textContent = "Your generated JUGON speech is ready to review and download.";
   document.querySelector("#result-state").textContent = "READY";
   document.querySelector("#result-state").classList.add("state-chip-success");
   const player = document.querySelector("#result-player");
@@ -1123,7 +1133,7 @@ async function startRecording() {
     document.querySelector("#result-content").hidden = true;
     document.querySelector("#result-state").textContent = "WAITING FOR INPUT";
     document.querySelector("#result-state").classList.remove("state-chip-error", "state-chip-success");
-    document.querySelector("#result-description").textContent = "Your converted audio and file details will appear here.";
+    document.querySelector("#result-description").textContent = "Your generated JUGON speech and file details will appear here.";
     state.timer = window.setInterval(() => {
       state.elapsed += 1;
       const time = formatTime(state.elapsed);
@@ -1354,7 +1364,7 @@ async function generateSpeech() {
   document.querySelector("#processing-state").hidden = false;
   document.querySelector("#result-state").textContent = "PROCESSING";
   document.querySelector("#result-state").classList.remove("state-chip-error", "state-chip-success");
-  document.querySelector("#result-description").textContent = "Your conversion service is processing this request.";
+  document.querySelector("#result-description").textContent = "JUGON is processing your authorized voice sample and script.";
   try {
     const queued = await apiRequest("/generations", {
       method: "POST",
@@ -1579,7 +1589,7 @@ function handleClick(event) {
     return;
   }
   if (target.dataset.cookieChoice) {
-    writeStorage("voiceforge-cookie-choice", target.dataset.cookieChoice);
+    writeStorage(COOKIE_CHOICE_STORAGE_KEY, target.dataset.cookieChoice);
     document.querySelector("#cookie-banner").hidden = true;
     notify(target.dataset.cookieChoice === "all" ? "Preferences saved." : "Essential preferences saved.", "success");
     return;
@@ -1667,10 +1677,10 @@ window.addEventListener("beforeunload", () => {
   if (state.result?.url) URL.revokeObjectURL(state.result.url);
 });
 
-setTheme(readStorage("voiceforge-theme") || "dark", false);
+setTheme(readLegacyPreference(THEME_STORAGE_KEY, "voiceforge-theme") || "dark", false);
 render();
 void restoreSession();
-if (!readStorage("voiceforge-cookie-choice")) {
+if (!readLegacyPreference(COOKIE_CHOICE_STORAGE_KEY, "voiceforge-cookie-choice")) {
   window.setTimeout(() => {
     document.querySelector("#cookie-banner").hidden = false;
   }, 900);

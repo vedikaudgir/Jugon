@@ -37,21 +37,21 @@ class JsonLogFormatter(logging.Formatter):
 handler = logging.StreamHandler()
 handler.setFormatter(JsonLogFormatter())
 logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
-logger = logging.getLogger("voiceforge")
+logger = logging.getLogger("jugon")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    logger.info("VoiceForge API starting", extra={"request_id": "startup"})
+    logger.info("JUGON voice API starting", extra={"request_id": "startup"})
     yield
-    logger.info("VoiceForge API stopped", extra={"request_id": "shutdown"})
+    logger.info("JUGON voice API stopped", extra={"request_id": "shutdown"})
 
 
 app = FastAPI(
-    title="VoiceForge API",
+    title="JUGON Voice API",
     description=(
-        "Authenticated voice sample and generation-job API. Audio generation requires "
-        "a configured XTTS-v2 model and asynchronous worker."
+        "JUGON voice service for authenticated voice samples and speech generation. "
+        "Generation requires a configured XTTS-v2 model and asynchronous worker."
     ),
     version="1.0.0",
     openapi_url="/openapi.json",
@@ -168,4 +168,4 @@ app.include_router(health.router, prefix=api)
 
 @app.get("/", include_in_schema=False)
 def root():
-    return {"service": "VoiceForge API", "docs": "/docs", "health": f"{api}/health/live"}
+    return {"service": "JUGON Voice API", "docs": "/docs", "health": f"{api}/health/live"}

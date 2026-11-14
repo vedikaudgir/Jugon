@@ -1,6 +1,6 @@
-# VoiceForge API notes
+# JUGON Voice API
 
-The complete route list, request fields, deployment instructions, and model adapter contract are documented in [README.md](../README.md). Open `/docs` on a running API for interactive OpenAPI documentation.
+The voice service provides JUGON account, authorized voice-sample, and speech-generation APIs. The complete route list, request fields, deployment instructions, and model adapter contract are documented in the [voice backend README](../backends/voice-backend/README.md). Open `/docs` on a running API for interactive OpenAPI documentation.
 
 ## Generation lifecycle
 
